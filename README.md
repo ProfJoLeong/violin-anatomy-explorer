@@ -108,15 +108,13 @@ npm run preview   # Preview built dist/index.html locally
 
 ---
 
-## 6. Model Attribution, Licence & Changes
+## 6. Credits
 
-- **3D Model:** *Violin & Bow: Full Size*
-- **Creator:** **Pardon_My_Manas** (BlendSwap)
-- **Licence:** **Creative Commons Attribution 4.0 International (CC BY 4.0)** — https://creativecommons.org/licenses/by/4.0/
-- **Optimisation & App Changes:**
-  - The supplied GLB (`src/instruments/violin/assets/free-violin-complete-optimized.glb`, 4,539,884 bytes, SHA-256 `a27aa62ac7d49769a81912c79b42c7ca80e57a1f5012c9aa6217f49c4e536d96`) preserves all 22 named nodes, 22 meshes, 19 materials, and 21 textures. Every non-image buffer view is byte-identical to the original GLB and geometry was not altered; only texture images were recompressed as JPEG and the largest resized to a maximum dimension of 2048 px.
-  - At load time inside the viewer, the −13° display-stand tilt is cleared so the violin stands upright (`1 unit = 1 cm`), the `Stand` is hidden, the `Bow` is hidden by default (toggleable in the bottom dock), and the merged 176-triangle bass-bar connected component in the `Belly` mesh’s `Bare Wood` primitive is split into a dedicated selectable `Bass Bar` node with zero vertex/UV/texture alteration or duplication.
-  - Interactive Taken Apart, Inside Body, selection/highlighting, labels, 3D dimensions, guided tours, and the **About** modal (including full model credits) are layered on top.
+- **3D model:** "Violin and Bow" by Pardon_My_Manas on BlendSwap, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — modified (bass bar extracted as a separate part, textures optimised for web delivery, stand hidden)
+- **Initial research leads:** Microsoft Copilot — independently checked before use
+- **Research verification, model inspection and prompt engineering:** Muse
+- **App development:** Antigravity
+- **Human direction and final verification:** Prof Jo Leong
 
 ---
 

@@ -66,23 +66,18 @@ export const violinManifest = {
         text: 'Makes the top plate translucent (or hides it with Hide Belly) to reveal the bass bar, soundpost, internal blocks, and linings.',
       },
     ],
-    creditsHeading: 'Model Credits & Licence',
+    creditsHeading: 'Credits',
   },
 
   credits: {
-    modalTitle: 'Model Attribution, Licence & Notes',
-    items: [
-      { label: '3D model', valueHtml: '<strong>Violin &amp; Bow: Full Size</strong>' },
-      { label: 'Creator', valueHtml: '<strong>Pardon_My_Manas</strong> (BlendSwap)' },
-      {
-        label: 'Licence',
-        valueHtml:
-          '<strong>CC BY 4.0</strong> &mdash; <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons Attribution 4.0 International</a>',
-      },
-    ],
+    modalTitle: 'Credits',
+    items: [],
     paragraphs: [
-      '<strong>Licence &amp; attribution note:</strong> This interactive explorer incorporates <em>Violin &amp; Bow: Full Size</em> by Pardon_My_Manas (BlendSwap) under the CC BY 4.0 licence. Redistribution or adaptation must retain attribution, a link to the licence, and an indication of changes made.',
-      '<strong>Changes &amp; optimisation notes:</strong> The supplied GLB (<code>free-violin-complete-optimized.glb</code>, 22 named nodes, 22 meshes, 19 materials, 21 textures) is integrated unaltered in geometry and proportions. Texture images were pre-optimised as JPEG (max 2048 px) with non-image buffer views byte-identical to the original GLB. Within the viewer, the &minus;13&deg; stand-leaning tilt is cleared so the violin stands upright at 1 unit = 1 cm, the display stand is hidden, the bow is hidden by default (toggleable via Bow), the merged 176-triangle bass-bar component in the Belly&rsquo;s Bare Wood primitive is split at load time into a separate selectable <code>Bass Bar</code> node without altering vertex coordinates, UVs, or textures, and interactive Taken Apart, Inside Body, selection, labels, dimensions, and guided views are layered on top.',
+      '<strong>3D model:</strong> "Violin and Bow" by Pardon_My_Manas on BlendSwap, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> — modified (bass bar extracted as a separate part, textures optimised for web delivery, stand hidden)',
+      '<strong>Initial research leads:</strong> Microsoft Copilot — independently checked before use',
+      '<strong>Research verification, model inspection and prompt engineering:</strong> Muse',
+      '<strong>App development:</strong> Antigravity',
+      '<strong>Human direction and final verification:</strong> Prof Jo Leong',
     ],
   },
 
