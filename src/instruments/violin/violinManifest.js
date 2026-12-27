@@ -77,7 +77,7 @@ export const violinManifest = {
       '<strong>Initial research leads:</strong> Microsoft Copilot — independently checked before use',
       '<strong>Research verification, model inspection and prompt engineering:</strong> Muse',
       '<strong>App development:</strong> Antigravity',
-      '<strong>Human direction and final verification:</strong> Prof Jo Leong',
+      '<strong>Human Architect and final verification:</strong> Prof Jo Leong',
     ],
   },
 

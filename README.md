@@ -114,7 +114,7 @@ npm run preview   # Preview built dist/index.html locally
 - **Initial research leads:** Microsoft Copilot — independently checked before use
 - **Research verification, model inspection and prompt engineering:** Muse
 - **App development:** Antigravity
-- **Human direction and final verification:** Prof Jo Leong
+- **Human Architect and final verification:** Prof Jo Leong
 
 ---
 
