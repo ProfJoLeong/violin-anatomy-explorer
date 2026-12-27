@@ -283,6 +283,24 @@ export async function loadInstrumentModel(manifest, renderer, { isMobile = false
     rootNode.position.set(0, 0, 0);
   }
 
+  // Optional declarative node transform overrides configured in manifest.model.nodeTransforms
+  // (e.g., natural playing/resting pose for optional accessories such as a bow or mute).
+  for (const [nodeName, xform] of Object.entries(modelCfg.nodeTransforms || {})) {
+    const node = nodesByName.get(nodeName);
+    if (!node || !xform) continue;
+    if (Array.isArray(xform.position) && xform.position.length === 3) {
+      node.position.set(xform.position[0], xform.position[1], xform.position[2]);
+    }
+    if (Array.isArray(xform.rotation) && xform.rotation.length === 3) {
+      node.rotation.order = xform.rotationOrder || 'XYZ';
+      node.rotation.set(xform.rotation[0], xform.rotation[1], xform.rotation[2]);
+    }
+    if (Array.isArray(xform.scale) && xform.scale.length === 3) {
+      node.scale.set(xform.scale[0], xform.scale[1], xform.scale[2]);
+    }
+    node.updateMatrix();
+  }
+
   const scale = modelCfg.scale ?? 1;
   const centerOffset = modelCfg.centerOffset ?? [0, 0, 0];
 

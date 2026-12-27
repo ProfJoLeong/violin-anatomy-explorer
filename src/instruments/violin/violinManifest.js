@@ -105,6 +105,17 @@ export const violinManifest = {
     hiddenNodes: ['Stand'],
     raycastExcludeNodes: ['Bow', 'Bow Hair', 'Frog', 'Bow Screw'],
     varnishMaterialNames: ['Varnished Maple', 'Varnished Spruce'],
+    nodeTransforms: {
+      // Position the exact midpoint of the bow hair (Bow-local x = -0.3255 m, y = 0, z = 0)
+      // level across the D and A strings at the bowing-zone sounding point (y = 0.188 m,
+      // midpoint x = 0, z = 0.04454 m), with the hair ribbon tangent to the D/A string arch
+      // (+5.19 deg around Y) and flush with the string slope (-7.65 deg around X), rotZ = 0.
+      Bow: {
+        position: [0.32417, 0.188, 0.01512],
+        rotation: [-0.1335, 0.0905, 0],
+        rotationOrder: 'XYZ',
+      },
+    },
     meshSplits: [
       {
         sourceNode: 'Belly',
