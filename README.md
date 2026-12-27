@@ -13,7 +13,7 @@ An interactive 3D Violin Anatomy Explorer built on a reusable, config-driven **I
 - **Geometry-Aware Part Selection & Focus:** Selecting any of the 27 anatomy parts from the 3D model, **Parts** directory, or **Terms** glossary smoothly frames that part’s actual 3D geometry in the unobstructed viewport safe area, automatically reveals internal structures when needed, highlights the part, and anchors its label.
 - **Guided Educational Views:** Three step-by-step tours (*How Vibration Becomes Sound*, *What Holds the Corpus Together*, *Head, Neck & Setup Geometry*) with physically accurate bidirectional oscillation indicators (double-headed transverse string vibration in the bowing zone, curved rocking bridge arc + opposite-phase alternating bridge-foot arrows, in/out f-hole air pulsing, bidirectional soundpost coupling) and `prefers-reduced-motion` support.
 - **Responsive Mobile & Desktop UX:** On mobile portrait, Guided Views use a frosted translucent (~90% opacity) bottom sheet (~35% height) with drag handle, internal scroll, and a compact minimise bar; the Parts/Guided Views/Terms drawer caps at ~43% height and auto-collapses when a part is selected. Landscape phones use a side panel; desktop uses a right-hand study sidebar and narrower left-anchored frosted guided card.
-- **Student-Friendly Copy & Credits Modal:** All student-facing part cards, tours, and glossary entries use plain musical/anatomical language (developer node-mapping notes remain in the source manifest only). Full model attribution, CC BY 4.0 licence link, and optimisation/change notes are accessible via the **Credits** button.
+- **Student-Friendly Copy & About Modal:** All student-facing part cards, tours, and glossary entries use plain musical/anatomical language (developer node-mapping notes remain in the source manifest only). Purpose, how-to-use guidance, full model attribution, CC BY 4.0 licence link, and optimisation/change notes are accessible via the **About** button.
 
 ---
 
@@ -33,10 +33,10 @@ violin-anatomy-explorer/
     ├── viewer/                                   # REUSABLE SHARED INSTRUMENT VIEWER (zero violin hard-coding)
     │   ├── createInstrumentViewer.js             # Shared UI shell, Three.js stage, orbit/zoom/reset, raycasting,
     │   │                                         #   geometry-aware part focus, safe-area framing, labels,
-    │   │                                         #   guided tours, glossary, Credits modal & keyboard a11y
+    │   │                                         #   guided tours, glossary, About/Credits modal & keyboard a11y
     │   ├── glbModelLoader.js                     # Generic GLB loader, zero-fetch embedded texture decoder,
     │   │                                         #   manifest-configured connected-component meshSplits,
-    │   │                                         #   canonical node mapping, Taken Apart & See Inside rules
+    │   │                                         #   canonical node mapping, Taken Apart & Inside Body rules
     │   ├── dimensionsOverlay.js                  # Config-driven 3D dimension lines & badges
     │   └── styles.css                            # Responsive desktop, landscape side-panel & mobile bottom-sheet CSS
     └── instruments/
@@ -50,7 +50,7 @@ violin-anatomy-explorer/
 ```
 
 ### Shared Viewer vs. Instrument Config Boundary
-- **`src/viewer/` (Reusable Shared Core)** contains **zero violin-specific logic**. It handles GLB loading, in-memory texture decoding, declarative connected-component mesh splitting (`model.meshSplits`), studio lighting, orbit/zoom/reset, geometry-aware part focusing, safe-area camera framing (`camera.setViewOffset`), raycasting, highlighting, labels, 3D dimensions, guided tours, glossary, responsive sheets, and the Credits modal.
+- **`src/viewer/` (Reusable Shared Core)** contains **zero violin-specific logic**. It handles GLB loading, in-memory texture decoding, declarative connected-component mesh splitting (`model.meshSplits`), studio lighting, orbit/zoom/reset, geometry-aware part focusing, safe-area camera framing (`camera.setViewOffset`), raycasting, highlighting, labels, 3D dimensions, guided tours, glossary, responsive sheets, and the About/Credits modal.
 - **`src/instruments/<instrument>/` (Instrument-Specific Package)** supplies the GLB asset, declarative `<instrument>Manifest.js`, and an optional `<instrument>InteractionPlugin.js` only when custom animations or combined-mesh spatial picking are needed.
 
 ---
@@ -63,16 +63,17 @@ An instrument manifest passed to `createInstrumentViewer(mountEl, manifest)` use
 |---|---|---|
 | `id` | Yes | Unique instrument slug (e.g. `'violin-4-4-complete'`, `'bb-trumpet'`). |
 | `meta` | Yes | UI titles, subtitles, `wholeLabel`, ARIA labels, loading text, empty-state copy, `quickActions[]`, `brandIconSvg`. |
-| `credits` | Recommended | `modalTitle`, structured `items[]` (`{ label, valueHtml }`), and `paragraphs[]` rendered in the Credits modal. |
+| `about` | Recommended | `buttonLabel`, `modalTitle`, `introParagraphs[]`, `howToUse[]`, and `creditsHeading` rendered in the About modal. |
+| `credits` | Recommended | `modalTitle`, structured `items[]` (`{ label, valueHtml }`), and `paragraphs[]` rendered at the bottom of the About modal. |
 | `features` | Optional | Feature flags: `takeApart`, `seeInside`, `labels`, `dimensions`, `autoRotate`, `tours`, `glossary`. |
 | `model` | Yes | `url`, `rootNodeName`, `clearRootTransform`, `scale`, `centerOffset`, `hiddenNodes[]`, `raycastExcludeNodes[]`, `varnishMaterialNames[]`, optional `meshSplits[]`. |
-| `optionalToggles` | Optional | Declarative node visibility toggles (`{ id, label, location: 'header' \| 'inside-dock', behavior: 'show-optional-node' \| 'hide-in-inside-mode', nodeNames[], defaultValue, hideWhenExploded? }`). |
+| `optionalToggles` | Optional | Declarative node visibility toggles (`{ id, label, location: 'header' \| 'dock' \| 'inside-dock', behavior: 'show-optional-node' \| 'hide-in-inside-mode', nodeNames[], defaultValue, hideWhenExploded? }`). |
 | `explode` | Optional | `{ presetKey, offsets: { [glbNodeName]: [dx, dy, dz] } }` in root-node local units. |
 | `insideMode` | Optional | `{ presetKey, cutawayToggleId, raycastPassThroughNodes[], transparentRules: [{ node, material?, opacity, skipWhenCutawayActive? }] }`. |
 | `nodeMapping` | Yes | `{ partSources, hitByNodeName, hitByNodeAndMaterial, combinedRegionPartIds[], partToAnchorNode }`. |
 | `categories` | Yes | Logical part groups (`{ id, label }[]`). |
 | `parts` | Yes | Selectable anatomy entries (`id`, `name`, `shortLabel`, `category`, `material`, `functionText`, `dimensions`, developer-only `modellingNotes`, `anchor`, `normal`, `cameraPreset`, `isInternal`, `autoEnableCutaway?`). |
-| `defaultPreset` & `cameraPresets` | Yes | Named camera views (`{ label, shortLabel, position, target, mode, explodePercent?, toggleOverrides? }`). |
+| `defaultPreset` & `cameraPresets` | Yes | Named camera views (`{ label, shortLabel, showInHeader?, position, target, mode?, explodePercent?, toggleOverrides? }`). |
 | `guidedLayout` & `partFocus` | Optional | Safe-area bottom-sheet/side-panel fractions and geometry-aware part-focus padding/distance bounds. |
 | `guidedTours` | Optional | Multi-step tours (`{ id, title, subtitle, steps: [{ title, partIds, primaryPartId, mode, explodePercent?, toggleOverrides?, pluginState?, safeArea?, cameraPos, cameraTarget, summary, keyPoint }] }`). |
 | `terminology` | Optional | Clickable glossary (`{ term, def, partId }[]`). |
@@ -114,8 +115,8 @@ npm run preview   # Preview built dist/index.html locally
 - **Licence:** **Creative Commons Attribution 4.0 International (CC BY 4.0)** — https://creativecommons.org/licenses/by/4.0/
 - **Optimisation & App Changes:**
   - The supplied GLB (`src/instruments/violin/assets/free-violin-complete-optimized.glb`, 4,539,884 bytes, SHA-256 `a27aa62ac7d49769a81912c79b42c7ca80e57a1f5012c9aa6217f49c4e536d96`) preserves all 22 named nodes, 22 meshes, 19 materials, and 21 textures. Every non-image buffer view is byte-identical to the original GLB and geometry was not altered; only texture images were recompressed as JPEG and the largest resized to a maximum dimension of 2048 px.
-  - At load time inside the viewer, the −13° display-stand tilt is cleared so the violin stands upright (`1 unit = 1 cm`), the `Stand` is hidden, the `Bow` is hidden by default (toggleable in the header), and the merged 176-triangle bass-bar connected component in the `Belly` mesh’s `Bare Wood` primitive is split into a dedicated selectable `Bass Bar` node with zero vertex/UV/texture alteration or duplication.
-  - Interactive Taken Apart, See Inside, selection/highlighting, labels, 3D dimensions, guided tours, and the **Credits** modal are layered on top.
+  - At load time inside the viewer, the −13° display-stand tilt is cleared so the violin stands upright (`1 unit = 1 cm`), the `Stand` is hidden, the `Bow` is hidden by default (toggleable in the bottom dock), and the merged 176-triangle bass-bar connected component in the `Belly` mesh’s `Bare Wood` primitive is split into a dedicated selectable `Bass Bar` node with zero vertex/UV/texture alteration or duplication.
+  - Interactive Taken Apart, Inside Body, selection/highlighting, labels, 3D dimensions, guided tours, and the **About** modal (including full model credits) are layered on top.
 
 ---
 

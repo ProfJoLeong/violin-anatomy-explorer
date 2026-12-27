@@ -24,7 +24,7 @@ export const violinManifest = {
     emptyEyebrow: 'Full-Size 4/4 Violin',
     emptyHeading: 'Select any part of the violin',
     emptyBody:
-      'Click or tap directly on the 3D instrument—including while <strong>Taken Apart</strong> or in <strong>See Inside</strong> view—or choose any part from the directory below.',
+      'Click or tap directly on the 3D instrument—including while <strong>Taken Apart</strong> or in <strong>Inside Body</strong> view—or choose any part from the directory below.',
     quickActions: [
       { label: 'Start Vibration Tour', tourId: 'vibration', stepIndex: 0 },
       { label: 'Take Body Apart', preset: 'taken-apart' },
@@ -37,6 +37,36 @@ export const violinManifest = {
     glossaryIntro: 'Tap any term to frame and inspect that structure on the 3D violin.',
     brandIconSvg:
       '<svg viewBox="0 0 28 28" width="22" height="22" fill="none"><path d="M14 3.5c-2 0-3 2-3 4.3 0 1.4.9 2.3.9 3.6 0 1.4-4.2 2.2-4.2 6.2 0 4 3 6.9 6.3 6.9s6.3-2.9 6.3-6.9c0-4-4.2-4.8-4.2-6.2 0-1.3.9-2.2.9-3.6 0-2.3-1-4.3-3-4.3Z" stroke="currentColor" stroke-width="1.7"/><line x1="14" y1="2.5" x2="14" y2="23.5" stroke="currentColor" stroke-width="1.2" opacity="0.65"/></svg>',
+  },
+
+  about: {
+    buttonLabel: 'About',
+    buttonTitle: 'About Violin Anatomy Explorer and model credits',
+    modalTitle: 'About Violin Anatomy Explorer',
+    introParagraphs: [
+      '<strong>Violin Anatomy Explorer</strong> is an interactive 3D learning guide that shows how a violin is built and how its external and internal structures work together to turn string vibration into sound.',
+      'Modelled at <strong>full-size 4/4 scale</strong> (59.4 cm overall length, 35.6 cm body length, and 32.8 cm vibrating string length), this explorer is designed to <strong>complement hands-on instrument zoos</strong> and music classrooms—letting students safely examine delicate internal parts like the bass bar, soundpost, and corner blocks that cannot be opened up on a real violin.',
+    ],
+    howToUseHeading: 'How to Use This Explorer',
+    howToUse: [
+      {
+        label: 'Parts',
+        text: 'Click or tap any part on the 3D violin—or choose it from the Parts list—to highlight and focus on it and read what it does, its material, and its dimensions.',
+      },
+      {
+        label: 'Guided Views',
+        text: 'Follow step-by-step acoustic and structural tours that frame each region automatically and illustrate how vibration travels from the bowed strings through the corpus.',
+      },
+      {
+        label: 'Taken Apart',
+        text: 'Separates the top plate, bass bar, soundpost, fittings, and strings so you can inspect every layer while keeping each part selectable.',
+      },
+      {
+        label: 'Inside Body',
+        text: 'Makes the top plate translucent (or hides it with Hide Belly) to reveal the bass bar, soundpost, internal blocks, and linings.',
+      },
+    ],
+    creditsHeading: 'Model Credits & Licence',
   },
 
   credits: {
@@ -52,7 +82,7 @@ export const violinManifest = {
     ],
     paragraphs: [
       '<strong>Licence &amp; attribution note:</strong> This interactive explorer incorporates <em>Violin &amp; Bow: Full Size</em> by Pardon_My_Manas (BlendSwap) under the CC BY 4.0 licence. Redistribution or adaptation must retain attribution, a link to the licence, and an indication of changes made.',
-      '<strong>Changes &amp; optimisation notes:</strong> The supplied GLB (<code>free-violin-complete-optimized.glb</code>, 22 named nodes, 22 meshes, 19 materials, 21 textures) is integrated unaltered in geometry and proportions. Texture images were pre-optimised as JPEG (max 2048 px) with non-image buffer views byte-identical to the original GLB. Within the viewer, the &minus;13&deg; stand-leaning tilt is cleared so the violin stands upright at 1 unit = 1 cm, the display stand is hidden, the bow is hidden by default (toggleable via Bow), the merged 176-triangle bass-bar component in the Belly&rsquo;s Bare Wood primitive is split at load time into a separate selectable <code>Bass Bar</code> node without altering vertex coordinates, UVs, or textures, and interactive Taken Apart, See Inside, selection, labels, dimensions, and guided views are layered on top.',
+      '<strong>Changes &amp; optimisation notes:</strong> The supplied GLB (<code>free-violin-complete-optimized.glb</code>, 22 named nodes, 22 meshes, 19 materials, 21 textures) is integrated unaltered in geometry and proportions. Texture images were pre-optimised as JPEG (max 2048 px) with non-image buffer views byte-identical to the original GLB. Within the viewer, the &minus;13&deg; stand-leaning tilt is cleared so the violin stands upright at 1 unit = 1 cm, the display stand is hidden, the bow is hidden by default (toggleable via Bow), the merged 176-triangle bass-bar component in the Belly&rsquo;s Bare Wood primitive is split at load time into a separate selectable <code>Bass Bar</code> node without altering vertex coordinates, UVs, or textures, and interactive Taken Apart, Inside Body, selection, labels, dimensions, and guided views are layered on top.',
     ],
   },
 
@@ -94,11 +124,11 @@ export const violinManifest = {
       id: 'bow',
       label: 'Bow',
       title: 'Show or hide the bow',
-      location: 'header',
+      location: 'dock',
       behavior: 'show-optional-node',
       nodeNames: ['Bow'],
       defaultValue: false,
-      hideWhenExploded: true,
+      hideWhenExploded: false,
     },
     {
       id: 'hide-belly',
@@ -693,27 +723,36 @@ export const violinManifest = {
 
   defaultPreset: 'front',
   cameraPresets: {
-    front: { label: 'Whole (Front)', shortLabel: 'Whole', position: [0, -1.5, 115], target: [0, -1.5, 0], mode: 'normal' },
-    side: { label: 'Side / Profile', shortLabel: 'Side', position: [113, -1.5, 6], target: [0, -1.5, 1.2], mode: 'normal' },
-    back: { label: 'Back', shortLabel: 'Back', position: [0, -1.5, -115], target: [0, -1.5, 0], mode: 'normal' },
+    front: {
+      label: 'Whole (Front)',
+      shortLabel: 'Whole',
+      position: [0, -1.5, 115],
+      target: [0, -1.5, 0],
+      mode: 'normal',
+      toggleOverrides: { 'hide-belly': false },
+    },
+    side: { label: 'Side / Profile', shortLabel: 'Side', position: [113, -1.5, 6], target: [0, -1.5, 1.2] },
+    back: { label: 'Back', shortLabel: 'Back', position: [0, -1.5, -115], target: [0, -1.5, 0] },
+    scroll: { label: 'Pegbox & Scroll', shortLabel: 'Pegbox & Scroll', position: [15.5, 24.5, 20.5], target: [0, 23.4, 0.0] },
+    bridge: { label: 'Bridge & F-Holes', shortLabel: 'Bridge & F-Holes', position: [7.5, -20.5, 22.0], target: [0, -13.6, 3.2] },
     'taken-apart': {
       label: 'Taken Apart',
       shortLabel: 'Taken Apart',
+      showInHeader: false,
       position: [98, 6, 110],
       target: [0, -3.5, 14.0],
       mode: 'explode',
       explodePercent: 100,
     },
     inside: {
-      label: 'Inside the Body',
+      label: 'Inside Body',
       shortLabel: 'Inside Body',
+      showInHeader: false,
       position: [23, -10.5, 72],
       target: [0, -13.5, 0.4],
       mode: 'xray',
       toggleOverrides: { 'hide-belly': false },
     },
-    scroll: { label: 'Pegbox & Scroll', shortLabel: 'Pegbox & Scroll', position: [15.5, 24.5, 20.5], target: [0, 23.4, 0.0], mode: 'normal' },
-    bridge: { label: 'Bridge & F-Holes', shortLabel: 'Bridge & F-Holes', position: [7.5, -20.5, 22.0], target: [0, -13.6, 3.2], mode: 'normal' },
   },
 
   // Reusable guided-view & mobile safe-area framing config read by the shared viewer

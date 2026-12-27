@@ -27,13 +27,16 @@ export async function createInstrumentViewer(mountEl, manifest) {
   const categories = manifest.categories || [];
   const presets = manifest.cameraPresets || {};
   const presetEntries = Object.entries(presets);
-  const defaultPresetKey = manifest.defaultPreset || (presetEntries[0]?.[0] ?? 'front');
+  const headerPresetEntries = presetEntries.filter(([, cfg]) => cfg.showInHeader !== false);
+  const defaultPresetKey = manifest.defaultPreset || (headerPresetEntries[0]?.[0] ?? presetEntries[0]?.[0] ?? 'front');
   const defaultPreset = presets[defaultPresetKey] || { position: [0, 0, 100], target: [0, 0, 0], mode: 'normal' };
   const tours = manifest.guidedTours || [];
   const terminology = manifest.terminology || [];
   const optionalToggles = manifest.optionalToggles || [];
   const headerToggles = optionalToggles.filter((t) => t.location === 'header');
+  const dockToggles = optionalToggles.filter((t) => t.location === 'dock');
   const insideDockToggles = optionalToggles.filter((t) => t.location === 'inside-dock');
+  const hasAboutModal = Boolean(manifest.about || manifest.credits);
 
   if (manifest.meta?.pageTitle) {
     document.title = manifest.meta.pageTitle;
@@ -51,8 +54,8 @@ export async function createInstrumentViewer(mountEl, manifest) {
         </div>
       </div>
 
-      <nav class="preset-nav" aria-label="Camera presets">
-        ${presetEntries
+      <nav class="preset-nav" aria-label="Camera views">
+        ${headerPresetEntries
           .map(
             ([key, cfg]) =>
               `<button type="button" class="pill-btn${key === defaultPresetKey ? ' is-active' : ''}" data-preset="${key}">${cfg.shortLabel || cfg.label}</button>`
@@ -72,10 +75,9 @@ export async function createInstrumentViewer(mountEl, manifest) {
             ? `<button type="button" id="btn-autorotate" class="util-btn" aria-pressed="false" title="Toggle gentle rotation"><span class="dot" aria-hidden="true"></span>Auto-Rotate</button>`
             : ''
         }
-        <button type="button" id="btn-reset" class="util-btn" title="Reset camera and view (R)">Reset</button>
         ${
-          manifest.credits
-            ? `<button type="button" id="btn-credits" class="util-btn" title="Model attribution and licence">Credits</button>`
+          hasAboutModal
+            ? `<button type="button" id="btn-about" class="util-btn" title="${manifest.about?.buttonTitle || 'About this explorer and model credits'}">${manifest.about?.buttonLabel || 'About'}</button>`
             : ''
         }
       </div>
@@ -131,16 +133,15 @@ export async function createInstrumentViewer(mountEl, manifest) {
           Drag to orbit &middot; Scroll / pinch to zoom &middot; Click any part to inspect &middot; Arrows orbit
         </div>
 
-        <div class="mode-dock" role="toolbar" aria-label="Viewing modes">
+        <div class="mode-dock" role="toolbar" aria-label="Display modes and toggles">
           <div class="mode-group">
-            <button type="button" class="mode-btn is-active" data-mode="normal" aria-pressed="true">${manifest.meta?.wholeLabel || 'Whole'}</button>
-            ${features.takeApart ? `<button type="button" class="mode-btn" data-mode="explode" aria-pressed="false">Take Apart</button>` : ''}
-            ${features.seeInside ? `<button type="button" class="mode-btn" data-mode="xray" aria-pressed="false">See Inside</button>` : ''}
+            ${features.takeApart ? `<button type="button" class="mode-btn" data-mode="explode" aria-pressed="false">Taken Apart</button>` : ''}
+            ${features.seeInside ? `<button type="button" class="mode-btn" data-mode="xray" aria-pressed="false">Inside Body</button>` : ''}
           </div>
 
           <div class="explode-slider-wrap" id="explode-slider-wrap" hidden>
             <label for="explode-slider">Separation</label>
-            <input id="explode-slider" type="range" min="0" max="100" value="100" aria-label="Take apart separation percentage" />
+            <input id="explode-slider" type="range" min="0" max="100" value="100" aria-label="Taken apart separation percentage" />
             <span id="explode-value" class="explode-value">100%</span>
           </div>
 
@@ -154,8 +155,18 @@ export async function createInstrumentViewer(mountEl, manifest) {
           </div>
 
           <div class="toggle-group">
+            ${dockToggles
+              .map(
+                (t) =>
+                  `<button type="button" class="toggle-btn" data-opt-toggle="${t.id}" aria-pressed="${Boolean(t.defaultValue)}" title="${t.title || t.label}">${t.label}</button>`
+              )
+              .join('')}
             ${features.labels ? `<button type="button" id="btn-labels" class="toggle-btn" aria-pressed="false">All Labels</button>` : ''}
             ${features.dimensions ? `<button type="button" id="btn-dimensions" class="toggle-btn" aria-pressed="false">Dimensions</button>` : ''}
+          </div>
+
+          <div class="dock-reset-group">
+            <button type="button" id="btn-reset" class="util-btn reset-btn" title="Reset camera, modes, toggles, and selection (R)">Reset</button>
           </div>
         </div>
       </main>
@@ -216,22 +227,42 @@ export async function createInstrumentViewer(mountEl, manifest) {
     </div>
 
     ${
-      manifest.credits
-        ? `<div id="credits-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="credits-title">
+      hasAboutModal
+        ? `<div id="about-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="about-title">
              <div class="modal-card">
                <div class="modal-header">
-                 <h2 id="credits-title">${manifest.credits.modalTitle || 'Model Attribution & Licence'}</h2>
-                 <button type="button" id="credits-close" class="tour-icon-btn tour-close-btn" aria-label="Close credits">&times;</button>
+                 <h2 id="about-title">${manifest.about?.modalTitle || manifest.credits?.modalTitle || 'About'}</h2>
+                 <button type="button" id="about-close" class="tour-icon-btn tour-close-btn" aria-label="Close about">&times;</button>
                </div>
                <div class="modal-body">
+                 ${(manifest.about?.introParagraphs || []).map((p) => `<p>${p}</p>`).join('')}
                  ${
-                   manifest.credits.items && manifest.credits.items.length
-                     ? `<dl class="credit-meta">${manifest.credits.items
-                         .map((it) => `<div class="credit-meta-row"><dt>${it.label}</dt><dd>${it.valueHtml}</dd></div>`)
-                         .join('')}</dl>`
+                   manifest.about?.howToUse && manifest.about.howToUse.length
+                     ? `<section class="about-how-section">
+                          <h3>${manifest.about.howToUseHeading || 'How to Use'}</h3>
+                          <ul class="about-how-list">
+                            ${manifest.about.howToUse
+                              .map((item) => `<li><strong>${item.label}:</strong> ${item.text}</li>`)
+                              .join('')}
+                          </ul>
+                        </section>`
                      : ''
                  }
-                 ${(manifest.credits.paragraphs || []).map((p) => `<p>${p}</p>`).join('')}
+                 ${
+                   manifest.credits
+                     ? `<section class="about-credits-section">
+                          <h3>${manifest.about?.creditsHeading || manifest.credits.modalTitle || 'Model Credits & Licence'}</h3>
+                          ${
+                            manifest.credits.items && manifest.credits.items.length
+                              ? `<dl class="credit-meta">${manifest.credits.items
+                                  .map((it) => `<div class="credit-meta-row"><dt>${it.label}</dt><dd>${it.valueHtml}</dd></div>`)
+                                  .join('')}</dl>`
+                              : ''
+                          }
+                          ${(manifest.credits.paragraphs || []).map((p) => `<p>${p}</p>`).join('')}
+                        </section>`
+                     : ''
+                 }
                </div>
              </div>
            </div>`
@@ -254,9 +285,9 @@ export async function createInstrumentViewer(mountEl, manifest) {
   const optToggleButtons = qAll('[data-opt-toggle]');
   const btnAutoRotate = q('#btn-autorotate');
   const btnReset = q('#btn-reset');
-  const btnCredits = q('#btn-credits');
-  const creditsModal = q('#credits-modal');
-  const creditsClose = q('#credits-close');
+  const btnAbout = q('#btn-about');
+  const aboutModal = q('#about-modal');
+  const aboutClose = q('#about-close');
   const btnLabels = q('#btn-labels');
   const btnDimensions = q('#btn-dimensions');
   const btnZoomIn = q('#btn-zoom-in');
@@ -632,13 +663,19 @@ export async function createInstrumentViewer(mountEl, manifest) {
       btn.classList.toggle('is-active', btn.dataset.preset === presetKey);
     }
 
-    const mode = preset.mode || 'normal';
-    const overrides = preset.toggleOverrides || (manifest.insideMode?.cutawayToggleId ? { [manifest.insideMode.cutawayToggleId]: false } : null);
-    setViewMode(mode, {
-      explodePercent: mode === 'explode' ? (preset.explodePercent ?? 100) : 0,
-      toggleOverrides: overrides,
-      animateExplode: !instant,
-    });
+    if (preset.mode !== undefined) {
+      const mode = preset.mode;
+      const overrides =
+        preset.toggleOverrides ||
+        (mode === 'normal' && manifest.insideMode?.cutawayToggleId
+          ? { [manifest.insideMode.cutawayToggleId]: false }
+          : null);
+      setViewMode(mode, {
+        explodePercent: mode === 'explode' ? (preset.explodePercent ?? 100) : 0,
+        toggleOverrides: overrides,
+        animateExplode: !instant,
+      });
+    }
     animateCameraTo(preset.position, preset.target, 560, instant);
   }
 
@@ -1281,12 +1318,23 @@ export async function createInstrumentViewer(mountEl, manifest) {
     btn.addEventListener('click', () => {
       if (state.activeTour) exitTour({ keepCamera: true });
       const mode = btn.dataset.mode;
+      if (state.viewMode === mode) {
+        // Clicking the active display mode toggles it off and returns to complete instrument
+        const cutawayId = manifest.insideMode?.cutawayToggleId;
+        setViewMode('normal', {
+          explodePercent: 0,
+          toggleOverrides: cutawayId ? { [cutawayId]: false } : null,
+        });
+        return;
+      }
       setViewMode(mode, { explodePercent: mode === 'explode' ? 100 : 0 });
       const explodeKey = manifest.explode?.presetKey || 'taken-apart';
       const insideKey = manifest.insideMode?.presetKey || 'inside';
       if (mode === 'explode' && presets[explodeKey]) {
+        for (const pBtn of presetButtons) pBtn.classList.remove('is-active');
         animateCameraTo(presets[explodeKey].position, presets[explodeKey].target, 560);
       } else if (mode === 'xray' && presets[insideKey]) {
+        for (const pBtn of presetButtons) pBtn.classList.remove('is-active');
         animateCameraTo(presets[insideKey].position, presets[insideKey].target, 560);
       }
     });
@@ -1356,13 +1404,13 @@ export async function createInstrumentViewer(mountEl, manifest) {
     setPreset(defaultPresetKey);
   });
 
-  function setCreditsOpen(open) {
-    if (creditsModal) creditsModal.hidden = !open;
+  function setAboutOpen(open) {
+    if (aboutModal) aboutModal.hidden = !open;
   }
-  btnCredits?.addEventListener('click', () => setCreditsOpen(true));
-  creditsClose?.addEventListener('click', () => setCreditsOpen(false));
-  creditsModal?.addEventListener('click', (e) => {
-    if (e.target === creditsModal) setCreditsOpen(false);
+  btnAbout?.addEventListener('click', () => setAboutOpen(true));
+  aboutClose?.addEventListener('click', () => setAboutOpen(false));
+  aboutModal?.addEventListener('click', (e) => {
+    if (e.target === aboutModal) setAboutOpen(false);
   });
 
   function zoomByFactor(factor) {
@@ -1444,7 +1492,7 @@ export async function createInstrumentViewer(mountEl, manifest) {
   window.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     if (e.key === 'Escape') {
-      if (creditsModal && !creditsModal.hidden) setCreditsOpen(false);
+      if (aboutModal && !aboutModal.hidden) setAboutOpen(false);
       else if (state.activeTour) exitTour({ keepCamera: true });
       else selectPart(null);
       return;
@@ -1619,8 +1667,11 @@ export async function createInstrumentViewer(mountEl, manifest) {
         setTourMinimized(Boolean(minimized));
         renderOneFrame();
       },
+      setAboutOpen(open) {
+        setAboutOpen(Boolean(open));
+      },
       setCreditsOpen(open) {
-        setCreditsOpen(Boolean(open));
+        setAboutOpen(Boolean(open));
       },
       setMobileSheet(open, opts = {}) {
         setMobileSheetOpen(Boolean(open), { reframeSelected: Boolean(opts.reframeSelected) });
