@@ -1,0 +1,20 @@
+{
+  "name": "violin-anatomy-explorer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone interactive 3D Violin Anatomy Explorer using the complete CC BY 4.0 violin model by pardon_my_manas",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5",
+    "vite-plugin-singlefile": "^2.2.0"
+  }
+}
