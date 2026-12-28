@@ -1105,7 +1105,9 @@ export async function createInstrumentViewer(mountEl, manifest) {
 
   // ── 3D Labels & Dimension Badges Projection ──────────────────────────
   const labelElements = new Map();
+  const leaderHalos = new Map();
   const leaderLines = new Map();
+  const anchorDots = new Map();
   const dimBadgeElements = new Map();
 
   function initLabelElements() {
@@ -1116,6 +1118,7 @@ export async function createInstrumentViewer(mountEl, manifest) {
       const tag = document.createElement('button');
       tag.type = 'button';
       tag.className = 'label-tag';
+      tag.dataset.partId = part.id;
       tag.textContent = part.shortLabel;
       tag.style.display = 'none';
       tag.addEventListener('click', (e) => {
@@ -1126,13 +1129,30 @@ export async function createInstrumentViewer(mountEl, manifest) {
       labelsLayer.appendChild(tag);
       labelElements.set(part.id, tag);
 
+      const halo = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      halo.setAttribute('stroke', 'rgba(252, 249, 243, 0.88)');
+      halo.setAttribute('stroke-width', '3.4');
+      halo.setAttribute('stroke-linecap', 'round');
+      halo.style.display = 'none';
+      leaderSvg.appendChild(halo);
+      leaderHalos.set(part.id, halo);
+
       const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('stroke', '#6f2e11');
-      line.setAttribute('stroke-width', '1.35');
-      line.setAttribute('stroke-dasharray', '3 2');
+      line.setAttribute('stroke', '#8f3b16');
+      line.setAttribute('stroke-width', '1.6');
+      line.setAttribute('stroke-linecap', 'round');
       line.style.display = 'none';
       leaderSvg.appendChild(line);
       leaderLines.set(part.id, line);
+
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('r', '3.6');
+      dot.setAttribute('fill', '#c94a14');
+      dot.setAttribute('stroke', '#fffaf4');
+      dot.setAttribute('stroke-width', '1.6');
+      dot.style.display = 'none';
+      leaderSvg.appendChild(dot);
+      anchorDots.set(part.id, dot);
     }
 
     for (const badge of dimensionsOverlay.badges) {
@@ -1146,9 +1166,22 @@ export async function createInstrumentViewer(mountEl, manifest) {
   }
 
   const tmpAnchor = new THREE.Vector3();
+  const tmpSidePt = new THREE.Vector3();
+  const tmpSideProj = new THREE.Vector3();
   const tmpNormal = new THREE.Vector3();
   const tmpToCam = new THREE.Vector3();
   const tmpProj = new THREE.Vector3();
+
+  function hidePartLabel(partId) {
+    const tag = labelElements.get(partId);
+    const halo = leaderHalos.get(partId);
+    const line = leaderLines.get(partId);
+    const dot = anchorDots.get(partId);
+    if (tag) tag.style.display = 'none';
+    if (halo) halo.style.display = 'none';
+    if (line) line.style.display = 'none';
+    if (dot) dot.style.display = 'none';
+  }
 
   function updateLabels() {
     const width = stageEl.clientWidth;
@@ -1157,17 +1190,26 @@ export async function createInstrumentViewer(mountEl, manifest) {
 
     const showInternal = state.viewMode === 'xray' || state.currentExplode > 0.08;
     const occupiedBoxes = [];
-    const orderedParts = [...parts].sort((a, b) => (a.id === state.selectedPartId ? -1 : b.id === state.selectedPartId ? 1 : 0));
+    // Place selected part first, then parts with explicit fixed labelSide so their horizontal alignment is preserved
+    const orderedParts = [...parts].sort((a, b) => {
+      const pa = a.id === state.selectedPartId ? 0 : a.labelSide ? 1 : 2;
+      const pb = b.id === state.selectedPartId ? 0 : b.labelSide ? 1 : 2;
+      return pa - pb;
+    });
+
+    const isNarrow = width <= 520;
+    const isBackView = camera.position.z < -8 && Math.abs(camera.position.z) > Math.abs(camera.position.x) * 0.55;
 
     for (const part of orderedParts) {
       const tag = labelElements.get(part.id);
+      const halo = leaderHalos.get(part.id);
       const line = leaderLines.get(part.id);
+      const dotEl = anchorDots.get(part.id);
       const isSelected = part.id === state.selectedPartId;
       const isVisible = isSelected || (state.showAllLabels && (!part.isInternal || showInternal));
 
       if (!isVisible) {
-        tag.style.display = 'none';
-        line.style.display = 'none';
+        hidePartLabel(part.id);
         continue;
       }
 
@@ -1177,15 +1219,13 @@ export async function createInstrumentViewer(mountEl, manifest) {
       const dot = tmpNormal.dot(tmpToCam);
 
       if (!isSelected && dot < -0.18 && !showInternal) {
-        tag.style.display = 'none';
-        line.style.display = 'none';
+        hidePartLabel(part.id);
         continue;
       }
 
       tmpProj.copy(tmpAnchor).project(camera);
       if (tmpProj.z > 1 || tmpProj.z < -1) {
-        tag.style.display = 'none';
-        line.style.display = 'none';
+        hidePartLabel(part.id);
         continue;
       }
 
@@ -1203,36 +1243,58 @@ export async function createInstrumentViewer(mountEl, manifest) {
       const sx = (tmpProj.x * 0.5 + 0.5) * width;
       const sy = (-tmpProj.y * 0.5 + 0.5) * height;
       if (sx < 12 || sx > width - 12 || sy < 12 || sy > height - bottomSafe + 12) {
-        tag.style.display = 'none';
-        line.style.display = 'none';
+        hidePartLabel(part.id);
         continue;
       }
 
-      const sideDir = sx >= width * 0.5 ? 1 : -1;
-      let lx = Math.max(58, Math.min(width - 58, sx + sideDir * (isSelected ? 52 : 34)));
-      let ly = Math.max(22, Math.min(height - bottomSafe, sy + (isSelected ? -24 : 0)));
+      let sideDir;
+      let outsetPx;
+      if (part.labelSide === 'left' || part.labelSide === 'right') {
+        const instSign = part.labelSide === 'left' ? -1 : 1;
+        const clearanceCm = part.labelClearanceCm ?? 9.0;
+        tmpSidePt.copy(tmpAnchor);
+        tmpSidePt.x += instSign * clearanceCm;
+        tmpSideProj.copy(tmpSidePt).project(camera);
+        const bx = (tmpSideProj.x * 0.5 + 0.5) * width;
+        const projDx = bx - sx;
+
+        // In normal front, tilted-left, tilted-right, and side views, pin strictly to the part's fixed side
+        // so labels never flip sides or cross leader lines while orbiting/tilting.
+        // In back view, mirror to match the physical side facing the viewer so leaders don't cross the body.
+        sideDir = isBackView ? -instSign : instSign;
+        const minOutset = isNarrow ? 58 : 88;
+        const maxOutset = isNarrow ? Math.max(72, width * 0.34) : Math.max(118, width * 0.28);
+        const desired = Math.abs(projDx) >= 24 ? Math.abs(projDx) : minOutset;
+        outsetPx = Math.max(minOutset, Math.min(maxOutset, desired));
+      } else {
+        sideDir = sx >= width * 0.5 ? 1 : -1;
+        outsetPx = isSelected ? 52 : 34;
+      }
+
+      const edgePad = isNarrow ? 46 : 58;
+      let lx = Math.max(edgePad, Math.min(width - edgePad, sx + sideDir * outsetPx));
+      let ly = Math.max(22, Math.min(height - bottomSafe, sy + (isSelected && !part.labelSide ? -24 : 0)));
 
       if (!isSelected) {
         const baseLy = ly;
         let overlaps = true;
         let attempts = 0;
         while (overlaps && attempts < 8) {
-          overlaps = occupiedBoxes.some((b) => Math.abs(b.x - lx) < 88 && Math.abs(b.y - ly) < 23);
+          overlaps = occupiedBoxes.some((b) => Math.abs(b.x - lx) < 84 && Math.abs(b.y - ly) < 25);
           if (overlaps) {
             const step = Math.floor(attempts / 2) + 1;
-            ly = baseLy + (attempts % 2 === 0 ? 1 : -1) * step * 24;
+            ly = baseLy + (attempts % 2 === 0 ? 1 : -1) * step * 25;
             attempts++;
           }
         }
         if (overlaps || ly < 18 || ly > height - bottomSafe) {
-          tag.style.display = 'none';
-          line.style.display = 'none';
+          hidePartLabel(part.id);
           continue;
         }
       }
 
       occupiedBoxes.push({ x: lx, y: ly });
-      const opacity = isSelected ? 1 : dot < 0.05 && !showInternal ? 0.42 : 0.96;
+      const opacity = isSelected ? 1 : dot < 0.05 && !showInternal ? 0.45 : 0.98;
 
       tag.style.display = 'block';
       tag.style.left = `${lx}px`;
@@ -1240,12 +1302,28 @@ export async function createInstrumentViewer(mountEl, manifest) {
       tag.style.opacity = String(opacity);
       tag.classList.toggle('is-selected', isSelected);
 
+      halo.style.display = 'block';
+      halo.setAttribute('x1', String(sx));
+      halo.setAttribute('y1', String(sy));
+      halo.setAttribute('x2', String(lx));
+      halo.setAttribute('y2', String(ly));
+      halo.setAttribute('stroke-opacity', String(isSelected ? 0.92 : opacity * 0.78));
+
       line.style.display = 'block';
       line.setAttribute('x1', String(sx));
       line.setAttribute('y1', String(sy));
       line.setAttribute('x2', String(lx));
       line.setAttribute('y2', String(ly));
-      line.setAttribute('stroke-opacity', String(isSelected ? 0.85 : opacity * 0.55));
+      line.setAttribute('stroke', isSelected ? '#b84412' : '#7c3212');
+      line.setAttribute('stroke-width', isSelected ? '2.1' : '1.55');
+      line.setAttribute('stroke-opacity', String(isSelected ? 0.98 : opacity * 0.85));
+
+      dotEl.style.display = 'block';
+      dotEl.setAttribute('cx', String(sx));
+      dotEl.setAttribute('cy', String(sy));
+      dotEl.setAttribute('r', isSelected ? '4.8' : '3.6');
+      dotEl.setAttribute('fill', isSelected ? '#e05315' : '#b84412');
+      dotEl.setAttribute('opacity', String(opacity));
     }
 
     for (const badge of dimensionsOverlay.badges) {
