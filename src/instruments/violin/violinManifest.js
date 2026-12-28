@@ -760,7 +760,14 @@ export const violinManifest = {
     side: { label: 'Side / Profile', shortLabel: 'Side', position: [113, -1.5, 6], target: [0, -1.5, 1.2] },
     back: { label: 'Back', shortLabel: 'Back', position: [0, -1.5, -115], target: [0, -1.5, 0] },
     scroll: { label: 'Pegbox & Scroll', shortLabel: 'Pegbox & Scroll', position: [15.5, 24.5, 20.5], target: [0, 23.4, 0.0] },
-    bridge: { label: 'Bridge & F-Holes', shortLabel: 'Bridge & F-Holes', position: [7.5, -20.5, 22.0], target: [0, -13.6, 3.2] },
+    bridge: {
+      label: 'Bridge & F-Holes',
+      shortLabel: 'Bridge & F-Holes',
+      position: [7.5, -20.5, 22.0],
+      target: [0, -13.6, 3.2],
+      mode: 'normal',
+      toggleOverrides: { 'hide-belly': false },
+    },
     'taken-apart': {
       label: 'Taken Apart',
       shortLabel: 'Taken Apart',
