@@ -1171,6 +1171,12 @@ export async function createInstrumentViewer(mountEl, manifest) {
   const tmpNormal = new THREE.Vector3();
   const tmpToCam = new THREE.Vector3();
   const tmpProj = new THREE.Vector3();
+  const labelUiState = new Map();
+  let backViewActive = false;
+
+  const SIDE_DEADBAND_PX = 34;
+  const DOT_SHOW_THRESHOLD = -0.14;
+  const DOT_HIDE_THRESHOLD = -0.24;
 
   function hidePartLabel(partId) {
     const tag = labelElements.get(partId);
@@ -1181,6 +1187,8 @@ export async function createInstrumentViewer(mountEl, manifest) {
     if (halo) halo.style.display = 'none';
     if (line) line.style.display = 'none';
     if (dot) dot.style.display = 'none';
+    const prev = labelUiState.get(partId);
+    if (prev) prev.wasShown = false;
   }
 
   function updateLabels() {
@@ -1198,7 +1206,12 @@ export async function createInstrumentViewer(mountEl, manifest) {
     });
 
     const isNarrow = width <= 520;
-    const isBackView = camera.position.z < -8 && Math.abs(camera.position.z) > Math.abs(camera.position.x) * 0.55;
+    // Hysteresis on back-view mirroring so orbiting near side view never flips fixed-side labels
+    if (!backViewActive && camera.position.z < -12 && Math.abs(camera.position.z) > Math.abs(camera.position.x) * 0.6) {
+      backViewActive = true;
+    } else if (backViewActive && (camera.position.z > -4 || Math.abs(camera.position.z) < Math.abs(camera.position.x) * 0.4)) {
+      backViewActive = false;
+    }
 
     for (const part of orderedParts) {
       const tag = labelElements.get(part.id);
@@ -1218,7 +1231,12 @@ export async function createInstrumentViewer(mountEl, manifest) {
       tmpToCam.subVectors(camera.position, tmpAnchor).normalize();
       const dot = tmpNormal.dot(tmpToCam);
 
-      if (!isSelected && dot < -0.18 && !showInternal) {
+      const prevState = labelUiState.get(part.id);
+      const dotThreshold = prevState?.visibleByDot ? DOT_HIDE_THRESHOLD : DOT_SHOW_THRESHOLD;
+      const passesDot = isSelected || showInternal || dot >= dotThreshold;
+      if (prevState) prevState.visibleByDot = passesDot;
+
+      if (!passesDot) {
         hidePartLabel(part.id);
         continue;
       }
@@ -1258,16 +1276,28 @@ export async function createInstrumentViewer(mountEl, manifest) {
         const bx = (tmpSideProj.x * 0.5 + 0.5) * width;
         const projDx = bx - sx;
 
-        // In normal front, tilted-left, tilted-right, and side views, pin strictly to the part's fixed side
-        // so labels never flip sides or cross leader lines while orbiting/tilting.
-        // In back view, mirror to match the physical side facing the viewer so leaders don't cross the body.
-        sideDir = isBackView ? -instSign : instSign;
+        // Pin strictly to fixed side in front/tilted/side views; mirror only in back view
+        sideDir = backViewActive ? -instSign : instSign;
         const minOutset = isNarrow ? 58 : 88;
         const maxOutset = isNarrow ? Math.max(72, width * 0.34) : Math.max(118, width * 0.28);
         const desired = Math.abs(projDx) >= 24 ? Math.abs(projDx) : minOutset;
         outsetPx = Math.max(minOutset, Math.min(maxOutset, desired));
       } else {
-        sideDir = sx >= width * 0.5 ? 1 : -1;
+        // Hysteresis / deadband around screen center so labels never oscillate during slight tilts or orbit damping
+        const centerX = width * 0.5;
+        if (prevState && prevState.sideDir) {
+          if (prevState.sideDir === 1 && sx < centerX - SIDE_DEADBAND_PX) {
+            sideDir = -1;
+          } else if (prevState.sideDir === -1 && sx > centerX + SIDE_DEADBAND_PX) {
+            sideDir = 1;
+          } else {
+            sideDir = prevState.sideDir;
+          }
+        } else if (Math.abs(part.anchor[0]) > 0.5) {
+          sideDir = (part.anchor[0] < 0 ? -1 : 1) * (backViewActive ? -1 : 1);
+        } else {
+          sideDir = sx >= centerX ? 1 : -1;
+        }
         outsetPx = isSelected ? 52 : 34;
       }
 
@@ -1293,6 +1323,13 @@ export async function createInstrumentViewer(mountEl, manifest) {
         }
       }
 
+      // Suppress sub-pixel jitter on settled label pills while keeping anchor dot exact on 3D geometry
+      if (prevState && prevState.wasShown && prevState.sideDir === sideDir && Math.hypot(lx - prevState.lx, ly - prevState.ly) < 1.25) {
+        lx = prevState.lx;
+        ly = prevState.ly;
+      }
+
+      labelUiState.set(part.id, { sideDir, visibleByDot: true, wasShown: true, lx, ly });
       occupiedBoxes.push({ x: lx, y: ly });
       const opacity = isSelected ? 1 : dot < 0.05 && !showInternal ? 0.45 : 0.98;
 
