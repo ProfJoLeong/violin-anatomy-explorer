@@ -836,6 +836,13 @@ input:focus-visible {
   color: var(--ink);
 }
 
+.about-disclaimer {
+  margin: 12px 0 0 !important;
+  font-size: 0.82rem !important;
+  font-style: italic;
+  color: var(--ink-soft) !important;
+}
+
 .about-credits-section {
   margin-top: 16px;
   padding-top: 14px;

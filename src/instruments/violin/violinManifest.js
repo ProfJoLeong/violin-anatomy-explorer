@@ -66,6 +66,8 @@ export const violinManifest = {
         text: 'Makes the top plate translucent (or hides it with Hide Belly) to reveal the bass bar, soundpost, internal blocks, and linings.',
       },
     ],
+    disclaimer:
+      'The instrument depicted closely follows the anatomy of a real violin and is intended for educational purposes. Proportions and details may not meet manufacturing standards.',
     creditsHeading: 'Credits',
   },
 

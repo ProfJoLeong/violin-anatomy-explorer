@@ -249,6 +249,11 @@ export async function createInstrumentViewer(mountEl, manifest) {
                      : ''
                  }
                  ${
+                   manifest.about?.disclaimer
+                     ? `<p class="about-disclaimer">${manifest.about.disclaimer}</p>`
+                     : ''
+                 }
+                 ${
                    manifest.credits
                      ? `<section class="about-credits-section">
                           <h3>${manifest.about?.creditsHeading || manifest.credits.modalTitle || 'Model Credits & Licence'}</h3>

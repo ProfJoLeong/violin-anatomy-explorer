@@ -108,6 +108,8 @@ npm run preview   # Preview built dist/index.html locally
 
 ---
 
+> The instrument depicted closely follows the anatomy of a real violin and is intended for educational purposes. Proportions and details may not meet manufacturing standards.
+
 ## 6. Credits
 
 - **3D model:** "Violin and Bow" by Pardon_My_Manas on BlendSwap, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — modified (bass bar extracted as a separate part, textures optimised for web delivery, stand hidden)
