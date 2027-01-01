@@ -125,3 +125,9 @@ npm run preview   # Preview built dist/index.html locally
 - **Combined GLB meshes:** In the source GLB, `Violin` combines the back plate, ribs, neck, pegbox, scroll, and bare-wood interior blocks/linings into one mesh; `Fingerboard` includes the upper nut. Those sub-regions are selected via spatial coordinate picking and a 3D focus ring rather than separating independently in Taken Apart mode.
 - **Factor-only materials:** Strings, chinrest metal clamp, tailgut, fine tuner, and bone parts use flat PBR base-colour factors (no image textures) by design of the source GLB.
 - **Shared viewer defaults:** The studio lighting rig and warm Cremona palette in `src/viewer/styles.css` are shared defaults that can be overridden per instrument as additional instruments are added.
+
+## Copyright
+
+© 2026 Jo L. All rights reserved.
+
+No license is granted for the original code and content in this repository. This repository is public so the site can be hosted on GitHub Pages; except as noted below, the code and content may not be reproduced, re-uploaded, or distributed in any form without written permission. The violin model is "Violin & Bow: Full Size" by Pardon_My_Manas on BlendSwap, licensed CC BY 4.0 and modified as described above; that model remains available under its Creative Commons license.
